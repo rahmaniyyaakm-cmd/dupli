@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rahmaniyya Student Portal</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary-navy: #0a2540;
+            --secondary-blue: #1e3a8a;
+            --accent-blue: #3b82f6;
+            --bg-light: #f4f6f9;
+            --card-bg: #ffffff;
+            --text-dark: #1e293b;
+            --text-muted: #64748b;
+            --success: #10b981;
+            --pending: #f59e0b;
+            --danger: #ef4444;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: var(--bg-light); color: var(--text-dark); padding: 20px; }
+        
+        .hidden { display: none !important; }
+
+        /* Login Screen styling */
+        .login-container { max-width: 400px; margin: 100px auto; background: var(--card-bg); padding: 30px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); border-top: 5px solid var(--primary-navy); }
+        .login-container h2 { color: var(--primary-navy); margin-bottom: 20px; text-align: center; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; font-weight: 600; font-size: 14px; }
+        .form-group input { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; outline: none; }
+        .form-group input:focus { border-color: var(--accent-blue); }
+        .btn-login { width: 100%; padding: 12px; background: var(--primary-navy); color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; transition: 0.2s; }
+        .btn-login:hover { background: var(--secondary-blue); }
+
+        /* Dashboard View layout */
+        .dashboard-layout { max-width: 1000px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+        
+        /* Header Block */
+        .portal-header { background: var(--card-bg); padding: 20px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.02); }
+        .student-meta h2 { color: var(--primary-navy); margin-bottom: 4px; }
+        .student-meta p { color: var(--text-muted); font-size: 14px; }
+        .btn-logout { background: var(--danger); color: white; border: none; padding: 8px 16px; border-radius: 6px; font-weight: 600; cursor: pointer; }
+
+        /* Section Heading Structure */
+        .section-title { font-size: 18px; color: var(--primary-navy); font-weight: 700; margin-bottom: 12px; padding-left: 8px; border-left: 4px solid var(--accent-blue); }
+
+        /* Generic Card/Widget wrapper */
+        .widget-card { background: var(--card-bg); padding: 20px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.02); }
+        
+        /* Attendance Stats Flexbox */
+        .attendance-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-bottom: 15px; }
+        .stat-box { background: var(--bg-light); padding: 15px; text-align: center; border-radius: 8px; border-left: 3px solid var(--secondary-blue); }
+        .stat-box span { display: block; font-size: 11px; text-transform: uppercase; color: var(--text-muted); font-weight: bold; }
+        .stat-box h3 { font-size: 20px; color: var(--primary-navy); margin-top: 5px; }
+        .remarks-box { background: var(--bg-light); padding: 12px; border-radius: 8px; font-size: 14px; }
+
+        /* Layout Split-grid columns */
+        .two-col-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        @media (max-width: 768px) { .two-col-grid { grid-template-columns: 1fr; } .attendance-grid { grid-template-columns: 1fr; } }
+
+        /* Table UI Definitions */
+        table { width: 100%; border-collapse: collapse; margin-top: 5px; font-size: 14px; }
+        th { text-align: left; padding: 10px; color: var(--text-muted); border-bottom: 2px solid var(--bg-light); font-weight: 600; }
+        td { padding: 12px 10px; border-bottom: 1px solid var(--bg-light); color: var(--text-dark); }
+        .exam-group-title { font-weight: bold; color: var(--secondary-blue); padding-top: 15px; font-size: 14px; }
+
+        /* Badges status types */
+        .badge { padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; display: inline-block; }
+        .badge.pending { background: #fef3c7; color: #d97706; }
+        .badge.completed, .badge.paid { background: #d1fae5; color: #059669; }
+
+        /* External Actions Layout grid */
+        .action-flex { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 10px; }
+        .action-box { border: 1px solid #e2e8f0; padding: 15px; border-radius: 8px; }
+        .action-box h4 { font-size: 14px; margin-bottom: 8px; color: var(--text-dark); }
+        .action-box textarea { width: 100%; height: 60px; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; resize: none; font-size: 13px; margin-bottom: 10px; }
+        .btn-group { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .btn-act { padding: 8px; border: none; border-radius: 6px; font-weight: bold; color: white; cursor: pointer; text-align: center; text-decoration: none; font-size: 13px; }
+        .btn-wa { background: #25d366; }
+        .btn-em { background: var(--danger); }
+
+        /* Core Islamic Module block wrapper */
+        .islamic-card { background: linear-gradient(135deg, var(--primary-navy), var(--secondary-blue)); color: white; }
+        .islamic-card .section-title { color: white; border-left-color: #f59e0b; }
+        .btn-form { display: block; width: 100%; text-align: center; background: #f59e0b; color: var(--primary-navy); padding: 12px; border-radius: 6px; font-weight: bold; text-decoration: none; margin-bottom: 20px; transition: 0.2s; }
+        .btn-form:hover { background: #d97706; }
+        .chart-container { background: rgba(255,255,255,0.95); padding: 15px; border-radius: 8px; margin-top: 15px; }
+    </style>
+</head>
+<body>
+
+    <div id="loginView" class="login-container">
+        <h2>Student Sign In</h2>
+        <div class="form-group">
+            <label>Student ID</label>
+            <input type="text" id="studentId" placeholder="e.g., STU001">
+        </div>
+        <div class="form-group">
+            <label>Password</label>
+            <input type="password" id="password" placeholder="••••••••">
+        </div>
+        <button class="btn-login" onclick="handleLogin()">Authenticate</button>
+    </div>
+
+    <div id="dashboardView" class="dashboard-layout hidden">
+        
+        <header class="portal-header">
+            <div class="student-meta">
+                <h2 id="lblStudentName">Welcome, Loading...</h2>
+                <p id="lblStudentMeta">ID: --- | Class: ---</p>
+            </div>
+            <button class="btn-logout" onclick="handleLogout()">Logout</button>
+        </header>
+
+        <section class="widget-card">
+            <h3 class="section-title">Attendance & General Progress</h3>
+            <div class="attendance-grid">
+                <div class="stat-box">
+                    <span>Month Record</span>
+                    <h3 id="lblMonth">---</h3>
+                </div>
+                <div class="stat-box">
+                    <span>Attendance</span>
+                    <h3 id="lblAttendance">0 / 0 Days</h3>
+                </div>
+                <div class="stat-box">
+                    <span>Percentage Ratio</span>
+                    <h3 id="lblRatio">0.00</h3>
+                </div>
+            </div>
+            <div class="remarks-box">
+                <strong>Progress Appraisal Remarks:</strong>
+                <p id="lblRemarks" style="color: var(--text-muted); margin-top: 4px;">No remarks available.</p>
+            </div>
+        </section>
+
+        <div class="two-col-grid">
+            
+            <section class="widget-card">
+                <h3 class="section-title">Exam Mark Lists</h3>
+                <div id="examTableContainer" style="max-height: 350px; overflow-y: auto;">
+                    </div>
+            </section>
+
+            <section class="widget-card">
+                <h3 class="section-title">Homework & Assignments</h3>
+                <div style="overflow-x: auto;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Subject</th>
+                                <th>Assignment Task Details</th>
+                                <th>Due</th>
+                                <th>State</th>
+                            </tr>
+                        </thead>
+                        <tbody id="homeworkTableBody"></tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+        <div class="two-col-grid">
+            <section class="widget-card">
+                <h3 class="section-title">General Fee Status</h3>
+                <div style="overflow-x: auto;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Purpose/Allocation</th>
+                                <th>Amount</th>
+                                <th>Receipt ID</th>
+                                <th>State</th>
+                                <th>Balance</th>
+                            </tr>
+                        </thead>
+                        <tbody id="feeTableBody"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="widget-card">
+                <h3 class="section-title">Vehicle Fee Status</h3>
+                <div style="overflow-x: auto;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Billing Month</th>
+                                <th>Fare Cost</th>
+                                <th>Receipt ID</th>
+                                <th>State</th>
+                                <th>Balance</th>
+                            </tr>
+                        </thead>
+                        <tbody id="vehicleFeeTableBody"></tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+        <section class="widget-card">
+            <h3 class="section-title">Administrative Desk Requests</h3>
+            <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 10px;">Send leave notifications or general suggestions directly to management via WhatsApp or Email.</p>
+            
+            <div class="action-flex">
+                <div class="action-box">
+                    <h4>Submit Suggestions</h4>
+                    <textarea id="txtSuggestion" placeholder="Type your ideas or suggestions here..."></textarea>
+                    <div class="btn-group">
+                        <button class="btn-act btn-wa" onclick="sendCommunication('suggestion', 'wa')">WhatsApp</button>
+                        <button class="btn-act btn-em" onclick="sendCommunication('suggestion', 'email')">Email</button>
+                    </div>
+                </div>
+
+                <div class="action-box">
+                    <h4>Apply for Leave</h4>
+                    <textarea id="txtLeave" placeholder="Specify dates and reason for absence..."></textarea>
+                    <div class="btn-group">
+                        <button class="btn-act btn-wa" onclick="sendCommunication('leave', 'wa')">WhatsApp</button>
+                        <button class="btn-act btn-em" onclick="sendCommunication('leave', 'email')">Email</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="widget-card islamic-card">
+            <h3 class="section-title">Islamic Section</h3>
+            <a href="https://forms.gle/WGJm9QS8Z95JL37p9" target="_blank" class="btn-form">Open Daily Islamic Verification Form</a>
+            
+            <h4 style="margin-bottom: 5px;">Performance Summary Analytics</h4>
+            <p style="font-size:12px; opacity:0.9; margin-bottom:15px;">Real-time analysis charts generated dynamically from system synchronization logs.</p>
+            <div class="chart-container">
+                <canvas id="islamicChart" style="max-height: 260px;"></canvas>
+            </div>
+        </section>
+
+    </div>
+
+    <script>
+        // CONFIGURATION PARAMETERS
+        const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbzfg4e8RXjvd9KY0vxn8LzCgZIPle4f7AEA-g96CvAWgzKIWKFteJxUwEUkOavToUJ8vQ/exec";
+        const CONTACT_WA = "+917902786576";
+        const CONTACT_EMAIL = "rahmaniyyaakm@gmail.com";
+        
+        let activeChartInstance = null;
+
+        async function handleLogin() {
+            const studentId = document.getElementById("studentId").value.trim();
+            const password = document.getElementById("password").value.trim();
+
+            if (!studentId || !password) {
+                alert("Please complete all authentication parameters.");
+                return;
+            }
+
+            try {
+                const response = await fetch(WEB_APP_URL, {
+                    method: "POST",
+                    body: JSON.stringify({ action: "login", studentId, password })
+                });
+                const resData = await response.json();
+
+                if (resData.success) {
+                    document.getElementById("loginView").classList.add("hidden");
+                    document.getElementById("dashboardView").classList.remove("hidden");
+                    renderDashboard(resData);
+                } else {
+                    alert(resData.message || "Authentication layer failed.");
+                }
+            } catch (err) {
+                console.error(err);
+                alert("Critical error connecting to the remote secure server layer.");
+            }
+        }
+
+        function renderDashboard(data) {
+            // Meta rendering
+            document.getElementById("lblStudentName").innerText = `Welcome, ${data.student.name}`;
+            document.getElementById("lblStudentMeta").innerText = `ID: ${data.student.id} | Class: ${data.student.class}`;
+            
+            // Attendance mapping 
+            document.getElementById("lblMonth").innerText = data.student.monthRecord;
+            document.getElementById("lblAttendance").innerText = `${data.student.attendanceDays} / ${data.student.totalDays} Days`;
+            const ratio = (data.student.attendanceDays / data.student.totalDays).toFixed(3);
+            document.getElementById("lblRatio").innerText = isNaN(ratio) ? "0.000" : ratio;
+            document.getElementById("lblRemarks").innerText = data.student.remarks || "No evaluation metrics submitted.";
+
+            // Exam structural categorization
+            const examContainer = document.getElementById("examTableContainer");
+            examContainer.innerHTML = "";
+            const groupedExams = groupBy(data.exams, 'ExamName');
+            
+            for (const [examName, items] of Object.entries(groupedExams)) {
+                let htmlBlock = `<div class="exam-group-title">${examName}</div><table><thead><tr><th>Subject</th><th>Score</th><th>Max</th><th>Grade</th><th>Rank</th></tr></thead><tbody>`;
+                items.forEach(item => {
+                    htmlBlock += `<tr><td>${item.Subject}</td><td><strong>${item.Score}</strong></td><td>${item.Max}</td><td>${item.Grade || '-'}</td><td>${item.Rank || '-'}</td></tr>`;
+                });
+                htmlBlock += `</tbody></table>`;
+                examContainer.innerHTML += htmlBlock;
+            }
+
+            // Homework mapping
+            const hwBody = document.getElementById("homeworkTableBody");
+            hwBody.innerHTML = "";
+            data.homework.forEach(item => {
+                const stateClass = item.State.toString().toLowerCase() === "completed" ? "completed" : "pending";
+                const dateFormatted = item.Due ? new Date(item.Due).toLocaleDateString('en-CA') : '-';
+                hwBody.innerHTML += `<tr><td><strong>${item.Subject}</strong></td><td>${item.TaskDetails}</td><td>${dateFormatted}</td><td><span class="badge ${stateClass}">${item.State}</span></td></tr>`;
+            });
+
+            // General Accounting/Fees processing
+            const feeBody = document.getElementById("feeTableBody");
+            feeBody.innerHTML = "";
+            data.fees.forEach(item => {
+                const stateClass = item.State.toString().toLowerCase() === "paid" ? "paid" : "pending";
+                feeBody.innerHTML += `<tr><td>${item.Purpose}</td><td>₹${item.Amount}</td><td>${item.ReceiptID || '-'}</td><td><span class="badge ${stateClass}">${item.State}</span></td><td>₹${item.Balance || '0'}</td></tr>`;
+            });
+
+            // Vehicle Fees mapping
+            const vehBody = document.getElementById("vehicleFeeTableBody");
+            vehBody.innerHTML = "";
+            data.vehicle.forEach(item => {
+                const stateClass = item.State.toString().toLowerCase() === "paid" ? "paid" : "pending";
+                let displayMonth = item.BillingMonth;
+                if(item.BillingMonth && item.BillingMonth.toString().includes("T")) {
+                    displayMonth = new Date(item.BillingMonth).toLocaleDateString('en-CA', {month: 'long', year: 'numeric'});
+                }
+                vehBody.innerHTML += `<tr><td>${displayMonth}</td><td>₹${item.FareCost}</td><td>${item.ReceiptID || '-'}</td><td><span class="badge ${stateClass}">${item.State}</span></td><td>₹${item.Balance || '0'}</td></tr>`;
+            });
+
+            // Islamic Data Processing & Visualization Engineering
+            generateIslamicChart(data.islamic);
+        }
+
+        function sendCommunication(type, channel) {
+            const textElement = type === "suggestion" ? document.getElementById("txtSuggestion") : document.getElementById("txtLeave");
+            const rawText = textElement.value.trim();
+
+            if (!rawText) {
+                alert("Please enter a valid text payload before submission.");
+                return;
+            }
+
+            const prefix = type === "suggestion" ? "Portal Suggestion Submission:\n" : "Portal Leave Application Request:\n";
+            const encryptedBody = encodeURIComponent(prefix + rawText);
+
+            if (channel === 'wa') {
+                window.open(`https://api.whatsapp.com/send?phone=${CONTACT_WA}&text=${encryptedBody}`, '_blank');
+            } else {
+                const subject = encodeURIComponent(`Student Portal Data Transmission: ${type}`);
+                window.open(`mailto:${CONTACT_EMAIL}?subject=${subject}&body=${encryptedBody}`, '_blank');
+            }
+            textElement.value = "";
+        }
+
+        function generateIslamicChart(records) {
+            if (activeChartInstance) activeChartInstance.destroy();
+            const ctx = document.getElementById('islamicChart').getContext('2d');
+            
+            if(!records || records.length === 0) {
+                ctx.font = "14px Arial";
+                ctx.fillText("No current Islamic tracker historical tracking metrics found.", 10, 50);
+                return;
+            }
+
+            // Calculate prayer metrics safely
+            let prayerCounts = { Subh: 0, Zuhr: 0, Asar: 0, Maghrib: 0, Isha: 0 };
+            let totalRecords = records.length;
+
+            records.forEach(r => {
+                if(r.Subh?.toString().toLowerCase() === "yes") prayerCounts.Subh++;
+                if(r.Zuhr?.toString().toLowerCase() === "yes") prayerCounts.Zuhr++;
+                if(r.Asar?.toString().toLowerCase() === "yes") prayerCounts.Asar++;
+                if(r.Maghrib?.toString().toLowerCase() === "yes") prayerCounts.Maghrib++;
+                if(r.Isha?.toString().toLowerCase() === "yes") prayerCounts.Isha++;
+            });
+
+            activeChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Subh', 'Zuhr', 'Asar', 'Maghrib', 'Isha'],
+                    datasets: [{
+                        label: `Days Fulfilled (Out of ${totalRecords} entries tracked)`,
+                        data: [prayerCounts.Subh, prayerCounts.Zuhr, prayerCounts.Asar, prayerCounts.Maghrib, prayerCounts.Isha],
+                        backgroundColor: '#1e3a8a',
+                        borderColor: '#0a2540',
+                        borderWidth: 1,
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+                }
+            });
+        }
+
+        function handleLogout() {
+            document.getElementById("dashboardView").classList.add("hidden");
+            document.getElementById("loginView").classList.remove("hidden");
+            document.getElementById("studentId").value = "";
+            document.getElementById("password").value = "";
+        }
+
+        function groupBy(array, key) {
+            return array.reduce((result, currentValue) => {
+                (result[currentValue[key]] = result[currentValue[key]] || []).push(currentValue);
+                return result;
+            }, {});
+        }
+    </script>
+</body>
+</html>
